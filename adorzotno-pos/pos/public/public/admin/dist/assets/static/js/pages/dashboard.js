@@ -1,0 +1,1 @@
+/* Neutralized: Mazer demo dashboard charts are not used by Adorzotno's custom dashboard (which renders its own metrics/charts via the page's own footer.js). Kept as a no-op to avoid 'element not found' console errors. */

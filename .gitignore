@@ -12,8 +12,13 @@ out/
 
 # Dist & Admin assets
 dist/
-!adorzotno-pos/pos/public/admin/dist/**
+# Re-include the POS admin template (Mazer) assets that live under a `dist/` folder.
+# Git will not look inside an ignored directory, so the directory itself must be
+# un-ignored before its contents — each path needs BOTH the dir and the `**` glob.
+!adorzotno-pos/pos/public/public/admin/dist/
 !adorzotno-pos/pos/public/public/admin/dist/**
+!adorzotno-pos/pos/public/admin/dist/
+!adorzotno-pos/pos/public/admin/dist/**
 !adorzotno-pos/pos/public/build/**
 !adorzotno-pos/demo-pos/public/build/**
 

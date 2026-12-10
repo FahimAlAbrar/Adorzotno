@@ -1,0 +1,441 @@
+/* ==========================================================================
+   admin-shell.css  —  Adorzotno POS custom admin layout
+   Rebuilt to style the project's custom shell/topbar/dashboard classes that
+   sit on top of the Mazer base theme. Light-theme first, dark-aware.
+   ========================================================================== */
+
+:root {
+    --as-primary: #435ebe;
+    --as-primary-soft: rgba(67, 94, 190, 0.1);
+    --as-surface: #ffffff;
+    --as-body: #f4f5fb;
+    --as-border: #e8eaf1;
+    --as-muted: #6b7280;
+    --as-heading: #25396f;
+    --as-radius: 14px;
+    --as-shadow: 0 6px 18px rgba(39, 50, 97, 0.06);
+    --as-shadow-hover: 0 10px 26px rgba(39, 50, 97, 0.1);
+}
+
+body {
+    background-color: var(--as-body);
+}
+
+/* ------------------------------------------------------------------ Sidebar */
+#sidebar .sidebar-brand-card {
+    padding: 1rem 1.25rem 0.75rem;
+}
+.sidebar-brand-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.sidebar-brand-logo img {
+    max-height: 54px;
+    max-width: 160px;
+    width: auto;
+    object-fit: contain;
+}
+.action-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--as-border);
+    background: var(--as-surface);
+    color: var(--as-muted);
+    transition: all 0.15s ease;
+}
+.action-icon-btn:hover {
+    color: var(--as-primary);
+    border-color: var(--as-primary);
+    background: var(--as-primary-soft);
+}
+
+/* theme switch block that was previously unstyled & overlapping the logo */
+.sidebar-utility {
+    margin-top: 0.85rem;
+    padding-top: 0.85rem;
+    border-top: 1px dashed var(--as-border);
+}
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    background: var(--as-primary-soft);
+    color: var(--as-heading);
+}
+.theme-toggle-label {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+.theme-toggle-label strong {
+    font-size: 0.85rem;
+}
+.theme-toggle-label span {
+    font-size: 0.72rem;
+    color: var(--as-muted);
+}
+
+/* ------------------------------------------------------------------ Topbar */
+.admin-shell {
+    min-height: 100%;
+}
+.admin-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    padding: 0.85rem 1.4rem;
+    margin-bottom: 1.25rem;
+    background: var(--as-surface);
+    border: 1px solid var(--as-border);
+    border-radius: var(--as-radius);
+    box-shadow: var(--as-shadow);
+}
+.topbar-left,
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+}
+.topbar-context {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+.sidebar-expand-btn {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 9px;
+    border: 1px solid var(--as-border);
+    background: var(--as-surface);
+    color: var(--as-heading);
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+.sidebar-expand-btn:hover {
+    color: var(--as-primary);
+    border-color: var(--as-primary);
+}
+.topbar-context-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    color: var(--as-heading);
+}
+.topbar-context-label .bi {
+    color: var(--as-primary);
+}
+.topbar-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+.topbar-chip,
+.topbar-branch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: var(--as-body);
+    color: var(--as-heading);
+    border: 1px solid var(--as-border);
+}
+.topbar-branch {
+    background: var(--as-primary-soft);
+    color: var(--as-primary);
+    border-color: transparent;
+}
+.topbar-chip .bi,
+.topbar-branch .bi {
+    opacity: 0.8;
+}
+.branch-switch-form {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.branch-switch-form label {
+    font-size: 0.72rem;
+    color: var(--as-muted);
+    margin: 0;
+}
+.branch-switch-form .form-select {
+    min-width: 140px;
+}
+.navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.navbar-actions.justify-end {
+    justify-content: flex-end;
+}
+
+/* user dropdown */
+.user-dropdown-toggle {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+.user-card {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: 12px;
+    transition: background 0.15s ease;
+}
+.user-card:hover {
+    background: var(--as-body);
+}
+.user-card h6 {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--as-heading);
+    line-height: 1.1;
+}
+.user-card p {
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--as-muted);
+}
+.user-card .avatar img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--as-border);
+}
+
+/* -------------------------------------------------------------- Page shell */
+.page-shell {
+    padding: 0 1.4rem 2rem;
+}
+
+/* ----------------------------------------------------------- Hero insights */
+.hero-insight {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 1.25rem;
+}
+.hero-insight h1,
+.hero-insight h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--as-heading);
+    margin: 0;
+}
+.hero-insight p {
+    color: var(--as-muted);
+    margin: 0;
+    max-width: 70ch;
+}
+.hero-metric {
+    display: inline-flex;
+    flex-direction: column;
+}
+
+/* --------------------------------------------------------- Dashboard cards */
+.dashboard-card {
+    background: var(--as-surface);
+    border: 1px solid var(--as-border);
+    border-radius: var(--as-radius);
+    box-shadow: var(--as-shadow);
+    overflow: hidden;
+    transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+.dashboard-card:hover {
+    box-shadow: var(--as-shadow-hover);
+}
+.dashboard-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.1rem 1.25rem 0.5rem;
+}
+.dashboard-card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--as-heading);
+    margin: 0;
+}
+.dashboard-card-body {
+    padding: 0.75rem 1.25rem 1.25rem;
+}
+
+/* ------------------------------------------------------------- Metric tiles */
+.metric-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 1.1rem 1.2rem 1.25rem;
+    background: var(--as-surface);
+    border: 1px solid var(--as-border);
+    border-radius: var(--as-radius);
+    box-shadow: var(--as-shadow);
+    height: 100%;
+    transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--as-shadow-hover);
+}
+.metric-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.metric-card-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--as-muted);
+    margin: 0;
+}
+.metric-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--as-primary-soft);
+    color: var(--as-primary);
+    font-size: 1.05rem;
+}
+.metric-card-value,
+.metric-card h3,
+.metric-card .metric-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--as-heading);
+    margin: 0;
+    line-height: 1.2;
+}
+.metric-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--as-body);
+    overflow: hidden;
+    margin-top: 0.35rem;
+}
+.metric-progress > span,
+.metric-progress .metric-progress-bar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--as-primary);
+}
+
+/* ------------------------------------------------------- Spotlight / summary */
+.spotlight-item,
+.summary-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--as-border);
+}
+.spotlight-item:last-child,
+.summary-item:last-child {
+    border-bottom: none;
+}
+.summary-item .summary-item-label,
+.spotlight-item .spotlight-label {
+    color: var(--as-muted);
+    font-size: 0.85rem;
+}
+.summary-item strong,
+.spotlight-item strong {
+    color: var(--as-heading);
+}
+
+/* -------------------------------------------------------------- Data tables */
+.dashboard-table {
+    width: 100%;
+}
+.dashboard-table th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--as-muted);
+    font-weight: 600;
+    border-bottom: 1px solid var(--as-border);
+    padding: 0.6rem 0.75rem;
+}
+.dashboard-table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--as-border);
+    color: var(--as-heading);
+    vertical-align: middle;
+}
+.dashboard-table tr:last-child td {
+    border-bottom: none;
+}
+
+/* ------------------------------------------------------------- Responsive */
+@media (max-width: 1199.98px) {
+    .sidebar-expand-btn {
+        display: inline-flex;
+    }
+    .page-shell,
+    .admin-topbar {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+}
+@media (max-width: 575.98px) {
+    .admin-topbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .topbar-right {
+        justify-content: space-between;
+    }
+    .order-mobile-card {
+        border: 1px solid var(--as-border);
+        border-radius: 12px;
+        padding: 0.85rem;
+        margin-bottom: 0.75rem;
+    }
+}
+
+/* ----------------------------------------------------------- Dark awareness */
+[data-bs-theme="dark"] {
+    --as-surface: #1f2233;
+    --as-body: #171926;
+    --as-border: #2b2f45;
+    --as-muted: #9aa2bd;
+    --as-heading: #e7e9f5;
+    --as-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    --as-shadow-hover: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
