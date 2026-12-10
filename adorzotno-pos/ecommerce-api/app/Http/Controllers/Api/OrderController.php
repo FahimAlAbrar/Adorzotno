@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\Branch;
+use App\Exceptions\PaymentGatewayException;
 use App\Models\Coupon;
+use App\Models\CustomerLedger;
 use App\Models\InventoryBatch;
 use App\Models\InventoryTransaction;
+use App\Models\OnlinePaymentTransaction;
 use App\Models\Product;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderItem;
@@ -13,9 +15,11 @@ use App\Models\ShipmentZone;
 use App\Models\Sku;
 use App\Models\StockBalance;
 use App\Models\Warehouse;
+use App\Services\SslCommerzPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +28,7 @@ class OrderController extends BaseApiController
     /**
      * Create order from cart
      */
-    public function checkout(Request $request): JsonResponse
+    public function checkout(Request $request, SslCommerzPaymentService $paymentService): JsonResponse
     {
         $user = $request->user();
 
@@ -38,6 +42,9 @@ class OrderController extends BaseApiController
             'items.*.quantity' => 'required|integer|min:1',
             'shipping_address' => 'required|string',
             'phone' => 'required|string',
+            'payment_method' => ['nullable', Rule::in(['cod', 'online'])],
+            'email' => [Rule::requiredIf($request->input('payment_method') === 'online'), 'nullable', 'email'],
+            'customer_name' => 'nullable|string|max:255',
             'coupon_code' => 'nullable|string',
             'shipment_zone_id' => [
                 'nullable',
@@ -48,6 +55,12 @@ class OrderController extends BaseApiController
 
         if ($validator->fails()) {
             return $this->validationError($validator->errors()->toArray());
+        }
+
+        $paymentMethod = $request->input('payment_method', 'cod');
+
+        if ($paymentMethod === 'online' && ! $paymentService->isConfigured()) {
+            return $this->error(null, 'Online payments are not configured. Please choose cash on delivery or contact support.', 503);
         }
 
         DB::beginTransaction();
@@ -203,6 +216,7 @@ class OrderController extends BaseApiController
                 'due_total' => $grandTotal,
                 'paid_total' => 0,
             ]);
+            CustomerLedger::syncSalesOrderEntry($order);
 
             if ($coupon !== null && $couponDiscountAmount > 0) {
                 $order->coupons()->attach($coupon->id, [
@@ -212,6 +226,10 @@ class OrderController extends BaseApiController
                 $coupon->increment('used_count');
             }
 
+            $paymentUrl = $paymentMethod === 'online'
+                ? $paymentService->initiate($order, $user, $request)
+                : null;
+
             DB::commit();
 
             return $this->success([
@@ -220,14 +238,23 @@ class OrderController extends BaseApiController
                         $reviewQuery->whereNull('status')
                             ->orWhereRaw('LOWER(status) = ?', ['approved']);
                     })->with('customer')->latest();
-                },]),
+                }, ]),
                 'order_number' => $orderNumber,
                 'sub_total' => $subTotal,
                 'discount_amount' => $couponDiscountAmount,
                 'coupon' => $coupon ? $this->formatCouponForResponse($coupon, $couponDiscountAmount) : null,
                 'shipping_fee' => $shippingFee,
                 'total_amount' => $grandTotal,
+                'payment_url' => $paymentUrl,
             ], 'Order created successfully', 201);
+        } catch (PaymentGatewayException $e) {
+            DB::rollBack();
+            Log::warning('Online payment initialization failed.', [
+                'user_id' => $user->id,
+                'reason' => $e->getMessage(),
+            ]);
+
+            return $this->error(null, 'Online payment could not be initialized. Please try again or choose cash on delivery.', 502);
         } catch (\RuntimeException $e) {
             DB::rollBack();
 
@@ -237,6 +264,56 @@ class OrderController extends BaseApiController
 
             return $this->serverError('Order creation failed: '.$e->getMessage());
         }
+    }
+
+    public function confirmPaidOrder($id, Request $request): JsonResponse
+    {
+        if ($request->user() === null) {
+            return $this->unauthorized('Not authenticated');
+        }
+
+        $customer = $this->authenticatedCustomer();
+
+        if ($customer === null) {
+            return $this->notFound('Order not found');
+        }
+
+        $result = DB::transaction(function () use ($id, $customer) {
+            $order = SalesOrder::query()
+                ->where('customer_id', $customer?->id)
+                ->lockForUpdate()
+                ->find($id);
+
+            if ($order === null) {
+                return ['error' => 'not_found'];
+            }
+
+            if ($order->status === 'cancelled') {
+                return ['error' => 'cancelled'];
+            }
+
+            if ($order->payment_status !== 'paid') {
+                return ['error' => 'payment_required'];
+            }
+
+            if ($order->status === 'pending') {
+                $order->update(['status' => 'processing']);
+            }
+
+            return ['order' => $order->fresh(['items.sku.product', 'coupons'])];
+        });
+
+        if (isset($result['error'])) {
+            return match ($result['error']) {
+                'not_found' => $this->notFound('Order not found'),
+                'cancelled' => $this->error(null, 'Cancelled orders cannot be placed.', 400),
+                default => $this->error(null, 'Payment must be verified before placing this order.', 400),
+            };
+        }
+
+        return $this->success([
+            'order' => $result['order'],
+        ], 'Order placed successfully', 200);
     }
 
     /**
@@ -318,6 +395,16 @@ class OrderController extends BaseApiController
             return $this->notFound('Order not found');
         }
 
+        // Prefer a verified (paid) online transaction, otherwise the most recent attempt,
+        // so the receipt can show the payment-gateway reference for this order.
+        $onlineTransaction = OnlinePaymentTransaction::query()
+            ->where('sales_order_id', $order->id)
+            ->orderByRaw("CASE WHEN status = 'paid' THEN 0 ELSE 1 END")
+            ->latest()
+            ->first();
+
+        $latestPayment = $order->payments()->latest('payment_date')->first();
+
         return $this->success([
             'order' => $order,
             'invoice' => [
@@ -349,6 +436,17 @@ class OrderController extends BaseApiController
                 'status' => $order->status,
                 'payment_status' => $order->payment_status,
             ],
+            'payment' => $onlineTransaction ? [
+                'provider' => $onlineTransaction->provider,
+                'method' => $latestPayment?->payment_method,
+                'transaction_id' => $onlineTransaction->tran_id,
+                'gateway_reference' => $onlineTransaction->gateway_payment_id,
+                'card_type' => data_get($onlineTransaction->gateway_response, 'card_type'),
+                'status' => $onlineTransaction->status,
+                'amount' => (float) $onlineTransaction->amount,
+                'currency' => $onlineTransaction->currency,
+                'paid_at' => optional($onlineTransaction->paid_at)->toISOString(),
+            ] : null,
             'invoice_url' => null,
         ], 'Invoice retrieved successfully', 200);
     }
@@ -378,6 +476,16 @@ class OrderController extends BaseApiController
             return $this->error(null, 'Only pending orders can be cancelled', 400);
         }
 
+        if (
+            $order->payment_status === 'paid'
+            || OnlinePaymentTransaction::query()
+                ->where('sales_order_id', $order->id)
+                ->where('status', 'pending')
+                ->exists()
+        ) {
+            return $this->error(null, 'Orders with a completed or pending online payment cannot be cancelled here. Please contact support.', 400);
+        }
+
         DB::beginTransaction();
         try {
             $order = SalesOrder::query()
@@ -390,6 +498,18 @@ class OrderController extends BaseApiController
                 DB::rollBack();
 
                 return $this->error(null, 'Only pending orders can be cancelled', 400);
+            }
+
+            if (
+                $order->payment_status === 'paid'
+                || OnlinePaymentTransaction::query()
+                    ->where('sales_order_id', $order->id)
+                    ->where('status', 'pending')
+                    ->exists()
+            ) {
+                DB::rollBack();
+
+                return $this->error(null, 'Orders with a completed or pending online payment cannot be cancelled here. Please contact support.', 400);
             }
 
             foreach ($order->items as $item) {
@@ -725,7 +845,7 @@ class OrderController extends BaseApiController
                 'quantity' => -$deductQuantity,
                 'balance_after' => (int) $balance->available_quantity,
                 'unit_cost' => $balance->batch?->purchase_price ?? $sku->cost_price ?? 0,
-                'remarks' => 'Online checkout ' . $orderNumber,
+                'remarks' => 'Online checkout '.$orderNumber,
                 'occurred_at' => now(),
                 'created_by' => $userId,
             ]);
@@ -740,7 +860,7 @@ class OrderController extends BaseApiController
         }
 
         if ($remaining > 0) {
-            throw new \RuntimeException("{$sku->product?->name}: Only " . ($quantity - $remaining) . ' in stock');
+            throw new \RuntimeException("{$sku->product?->name}: Only ".($quantity - $remaining).' in stock');
         }
 
         return $allocations;
@@ -795,7 +915,7 @@ class OrderController extends BaseApiController
             'quantity' => $quantity,
             'balance_after' => (int) $balance->available_quantity,
             'unit_cost' => $item->cost_price,
-            'remarks' => 'Online order cancellation ' . $order->order_no,
+            'remarks' => 'Online order cancellation '.$order->order_no,
             'occurred_at' => now(),
             'created_by' => $userId,
         ]);
@@ -839,6 +959,7 @@ class OrderController extends BaseApiController
     {
         $segments = [
             'sale type: Online',
+            'payment method: '.($request->input('payment_method') === 'online' ? 'Online payment' : 'Cash on delivery'),
             'shipping address: '.trim((string) $request->shipping_address),
             'phone: '.trim((string) $request->phone),
         ];

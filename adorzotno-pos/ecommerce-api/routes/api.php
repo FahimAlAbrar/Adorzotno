@@ -1,18 +1,19 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\BannerController;
 use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\FaqController;
 use App\Http\Controllers\Api\OrderController;
-use App\Http\Controllers\Api\WishlistController;
-use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\PromotionController;
 use App\Http\Controllers\Api\RecommendationController;
+use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SettingsController;
-use App\Http\Controllers\Api\BannerController;
-use App\Http\Controllers\Api\FaqController;
 use App\Http\Controllers\Api\ShipmentZoneController;
+use App\Http\Controllers\Api\WishlistController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -30,6 +31,16 @@ Route::middleware(['throttle:100,1'])->group(function () {
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
 
+    // Payment provider callbacks are verified server-side before orders are marked paid.
+    Route::match(['get', 'post'], '/payments/sslcommerz/success', [PaymentController::class, 'success'])
+        ->name('payments.sslcommerz.success');
+    Route::match(['get', 'post'], '/payments/sslcommerz/fail', [PaymentController::class, 'fail'])
+        ->name('payments.sslcommerz.fail');
+    Route::match(['get', 'post'], '/payments/sslcommerz/cancel', [PaymentController::class, 'cancel'])
+        ->name('payments.sslcommerz.cancel');
+    Route::match(['get', 'post'], '/payments/sslcommerz/ipn', [PaymentController::class, 'ipn'])
+        ->name('payments.sslcommerz.ipn');
+
     // Product routes
     Route::get('/products', [ProductController::class, 'index']);
     Route::get('/products/search', [ProductController::class, 'search']);
@@ -40,10 +51,10 @@ Route::middleware(['throttle:100,1'])->group(function () {
     Route::get('/products/trending', [RecommendationController::class, 'trending']);
     Route::get('/products/related/{slug}', [RecommendationController::class, 'related']);
     Route::get('/products/{slug}', [ProductController::class, 'show']);
-    
+
     Route::get('/categories', [ProductController::class, 'categories']);
     Route::get('/categories/{slug}/products', [ProductController::class, 'productsByCategory']);
-    
+
     Route::get('/brands', [ProductController::class, 'brands']);
     Route::get('/brands/{slug}/products', [ProductController::class, 'productsByBrand']);
 
@@ -83,6 +94,7 @@ Route::middleware(['throttle:100,1'])->group(function () {
 
         // Order routes
         Route::post('/orders/checkout', [OrderController::class, 'checkout']);
+        Route::post('/orders/{id}/confirm', [OrderController::class, 'confirmPaidOrder'])->whereNumber('id');
         Route::get('/orders', [OrderController::class, 'index']);
         Route::get('/orders/{id}/invoice', [OrderController::class, 'invoice'])->whereNumber('id');
         Route::put('/orders/{id}/cancel', [OrderController::class, 'cancel'])->whereNumber('id');

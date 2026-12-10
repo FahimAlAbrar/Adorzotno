@@ -117,8 +117,11 @@ export default function Checkout({ user: initialUser }) {
         product_id: item.productId,
         quantity: item.quantity,
       })),
+      payment_method: paymentMethod,
       shipping_address: shippingInfo.fullAddress,
       phone: shippingInfo.phone,
+      email: shippingInfo.email,
+      customer_name: `${shippingInfo.firstName} ${shippingInfo.lastName}`.trim(),
       coupon_code: appliedCoupon?.code || "",
       shipment_zone_id: selectedShipmentZone.id,
       notes: shippingInfo.notes?.trim() || "",
@@ -126,9 +129,24 @@ export default function Checkout({ user: initialUser }) {
 
     try {
       const response = await checkoutOrder(payload).unwrap();
-      toast.success(response?.message || "Order placed successfully.");
+
+      if (paymentMethod === "online") {
+        const paymentUrl = response?.data?.payment_url;
+
+        if (!paymentUrl) {
+          toast.error("The order was created, but online payment could not be started. Please contact support.");
+          return;
+        }
+
+        storeCheckoutOrder(response?.data || null);
+        toast.success("Redirecting to secure payment...");
+        window.location.assign(paymentUrl);
+        return;
+      }
+
       storeCheckoutOrder(response?.data || null);
       clearCart();
+      toast.success(response?.message || "Order placed successfully.");
       router.push(
         `/checkout/confirmation?order=${encodeURIComponent(
           response?.data?.order_number || "",
@@ -164,8 +182,13 @@ export default function Checkout({ user: initialUser }) {
             setPaymentMethod={setPaymentMethod}
             paymentInfo={paymentInfo}
             setPaymentInfo={setPaymentInfo}
+            isLoading={isPlacingOrder}
             onBack={() => setCurrentStep(1)}
-            onReview={() => setCurrentStep(3)}
+            onReview={() =>
+              paymentMethod === "online"
+                ? handlePlaceOrder()
+                : setCurrentStep(3)
+            }
           />
         )}
 

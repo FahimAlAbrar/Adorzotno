@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'sslcommerz' => [
+        'store_id' => env('SSLCOMMERZ_STORE_ID'),
+        'store_password' => env('SSLCOMMERZ_STORE_PASSWORD'),
+        'sandbox' => env('SSLCOMMERZ_SANDBOX', true),
+        'storefront_url' => env('STOREFRONT_URL', 'http://localhost:3000'),
+    ],
+
 ];

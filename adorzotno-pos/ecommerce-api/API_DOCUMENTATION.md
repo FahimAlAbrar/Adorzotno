@@ -694,6 +694,8 @@ Create order from cart (authenticated).
 
 Checkout deducts item quantities from the active online branch warehouse using live `stock_balances`/batch inventory and records `inventory_transactions` with movement type `sale`. Each order item stores the allocated `warehouse_id` and `batch_id` when batch stock is used.
 
+Set `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX`, and `STOREFRONT_URL` in the API environment to enable hosted payments. In production, `APP_URL` must be the public HTTPS API URL so SSLCommerz can reach its callbacks. The provider account controls which bKash, Nagad, card, and other channels appear. `payment_method` can be `cod` or `online`; online checkout returns a `payment_url` for the frontend to redirect to. The API verifies successful callbacks with SSLCommerz before recording the payment or marking the order paid. After returning from a verified payment, the customer must call `POST /orders/{id}/confirm` (the checkout UI's **Place Order** button) to change the order to processing. Run `php artisan migrate` before enabling online checkout.
+
 **Request:**
 ```json
 {
@@ -705,6 +707,9 @@ Checkout deducts item quantities from the active online branch warehouse using l
   ],
   "shipping_address": "123 Main St, Dhaka",
   "phone": "01700000000",
+  "email": "customer@example.com",
+  "customer_name": "Customer Name",
+  "payment_method": "online",
   "coupon_code": "SAVE10",
   "shipment_zone_id": 1,
   "notes": "Please deliver in the morning"
@@ -729,7 +734,22 @@ Checkout deducts item quantities from the active online branch warehouse using l
       "discount_amount": 10.00
     },
     "shipping_fee": 60.00,
-    "total_amount": 150.00
+    "total_amount": 150.00,
+    "payment_url": "https://sandbox.sslcommerz.com/..."
+  }
+}
+```
+
+### POST /orders/{id}/confirm
+Finalize a paid online order (authenticated). This endpoint only succeeds after the SSLCommerz callback has verified the full payment amount and the order belongs to the current customer. It is idempotent and sets a pending order's status to `processing`.
+
+**Response:** `200 OK`
+```json
+{
+  "status": "success",
+  "message": "Order placed successfully",
+  "data": {
+    "order": { /* confirmed order */ }
   }
 }
 ```
@@ -1189,7 +1209,7 @@ curl -X POST https://adorzotno2.techcloudltd.work/api/cart/sync \
 ## Next Steps
 
 1. **Authentication Setup**: Store Sanctum bearer tokens securely in your client
-2. **Payment Gateway**: Integrate Bkash/Rocket or other payment methods
+2. **Payment Gateway**: Configure SSLCommerz merchant credentials and enable desired channels
 3. **Inventory Sync**: Set up real-time stock updates
 4. **Analytics**: Track product views, recommendations, trending items
 5. **Admin APIs**: Create separate admin endpoints for order/inventory management

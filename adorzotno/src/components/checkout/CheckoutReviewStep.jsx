@@ -80,6 +80,14 @@ export default function CheckoutReviewStep({
                 <span className="text-gray-600">PayPal</span>
               </>
             )}
+            {paymentMethod === "online" && (
+              <>
+                <CreditCard className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
+                <span className="text-gray-600">
+                  Online payment (bKash, Nagad, cards & available methods)
+                </span>
+              </>
+            )}
             {paymentMethod === "cod" && (
               <>
                 <Package className="h-5 w-5 text-primary sm:h-6 sm:w-6" />

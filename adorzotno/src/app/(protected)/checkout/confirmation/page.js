@@ -12,6 +12,7 @@ export default async function CheckoutConfirmationRoute({ searchParams }) {
   return (
     <CheckoutConfirmationPage
       orderNumber={resolvedSearchParams?.order || ""}
+      paymentStatus={resolvedSearchParams?.payment || ""}
     />
   );
 }

@@ -9,6 +9,16 @@ export const orderApi = baseApi.injectEndpoints({
         body: payload,
       }),
     }),
+    confirmPaidOrder: builder.mutation({
+      query: (orderId) => ({
+        url: `/orders/${orderId}/confirm`,
+        method: "POST",
+      }),
+      invalidatesTags: (_, __, orderId) => [
+        { type: "Order", id: "LIST" },
+        { type: "Order", id: orderId },
+      ],
+    }),
     getOrders: builder.query({
       query: ({ page = 1, perPage = 10 } = {}) => ({
         url: "/orders",
@@ -35,6 +45,14 @@ export const orderApi = baseApi.injectEndpoints({
       providesTags: (_, __, orderId) => [{ type: "Order", id: orderId }],
       transformResponse: (response) => response?.data?.order || null,
     }),
+    getOrderInvoice: builder.query({
+      query: (orderId) => ({
+        url: `/orders/${orderId}/invoice`,
+        method: "GET",
+      }),
+      providesTags: (_, __, orderId) => [{ type: "Order", id: orderId }],
+      transformResponse: (response) => response?.data || null,
+    }),
     cancelOrder: builder.mutation({
       query: (orderId) => ({
         url: `/orders/${orderId}/cancel`,
@@ -50,7 +68,10 @@ export const orderApi = baseApi.injectEndpoints({
 
 export const {
   useCheckoutOrderMutation,
+  useConfirmPaidOrderMutation,
   useGetOrdersQuery,
   useGetOrderDetailsQuery,
+  useGetOrderInvoiceQuery,
+  useLazyGetOrderInvoiceQuery,
   useCancelOrderMutation,
 } = orderApi;

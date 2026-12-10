@@ -1,4 +1,5 @@
 import Checkout from "@/components/checkout/Checkout";
+import CheckoutConfirmationPage from "@/components/checkout/CheckoutConfirmationPage";
 import { requireAuthenticatedUser } from "@/lib/serverAuth";
 
 export const metadata = {
@@ -37,7 +38,20 @@ export const metadata = {
   },
 };
 
-export default async function page() {
+export default async function page({ searchParams }) {
   const user = await requireAuthenticatedUser("/checkout");
+  const resolvedSearchParams = await searchParams;
+  const orderNumber = resolvedSearchParams?.order || "";
+  const paymentStatus = resolvedSearchParams?.payment || "";
+
+  if (paymentStatus) {
+    return (
+      <CheckoutConfirmationPage
+        orderNumber={orderNumber}
+        paymentStatus={paymentStatus}
+      />
+    );
+  }
+
   return <Checkout user={user} />;
 }
