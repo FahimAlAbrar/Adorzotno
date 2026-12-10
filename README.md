@@ -11,7 +11,7 @@ A full-stack enterprise Pharmacy Management & E-Commerce ecosystem comprising a 
 | **Storefront** | Next.js 14, React, TailwindCSS, Redux Toolkit | `adorzotno/` | `http://localhost:3000` | Customer-facing medicine & personal care shop |
 | **POS & Admin** | Laravel 11, Blade, Bootstrap 5, DataTables | `adorzotno-pos/pos/` | `http://localhost:8001` | Pharmacy Point of Sale, multi-branch inventory & reports |
 | **Storefront API** | Laravel 11 REST API, Sanctum | `adorzotno-pos/ecommerce-api/` | `http://localhost:8000` | High-performance catalog, cart, and order API |
-| **Database** | MySQL 8.x | `database/` | `3306` (`adorzotno`) | Complete pre-seeded database with 6,003 products & stocks |
+| **Database** | MySQL 8.x | `database/` | `3306` (`adorzotno_db`) | Complete pre-seeded database with 6,003 products & stocks |
 
 ---
 
@@ -37,7 +37,7 @@ graph TB
     end
 
     subgraph DataStorage ["Data & Media Storage Layer"]
-        MySQL[("MySQL 8.x Database<br/>(adorzotno:3306)<br/>• products & product_skus<br/>• stock_balances & batches<br/>• orders & order_items<br/>• branches & warehouses<br/>• users & permissions")]
+        MySQL[("MySQL 8.x Database<br/>(adorzotno_db:3306)<br/>• products & product_skus<br/>• stock_balances & batches<br/>• orders & order_items<br/>• branches & warehouses<br/>• users & permissions")]
         MediaAssets["Static Asset Storage<br/>(pos/public/)<br/>• productImage/ (Medicine images)<br/>• bannerImage/ (Promo banners)"]
     end
 
@@ -79,7 +79,7 @@ graph TB
   - Incorporates **Single Sign-On (SSO)**: When an admin logs in on the storefront, the API returns `admin_redirect_url` with an encrypted one-time token that automatically authenticates and redirects them into the POS Admin dashboard on port 8001.
 
 #### C. Data & Persistence Layer
-- **Unified MySQL Database (`adorzotno:3306`)**:
+- **Unified MySQL Database (`adorzotno_db:3306`)**:
   - Both `ecommerce-api` and `pos` connect to the same central database, guaranteeing **100% data consistency** without asynchronous synchronization delays.
   - Core Schema Entities:
     - `products` & `product_skus`: Catalog, generic names, pricing, dosage, and strengths.
@@ -153,7 +153,7 @@ Before running the setup, ensure your system has the following installed:
 
 ### What `setup.ps1` does automatically:
 - Checks all prerequisites (PHP, Composer, Node, MySQL).
-- Connects to MySQL, creates the database `adorzotno`, and imports the complete database dump (`database/adorzotno_complete.sql`) containing all 6,003 products, 4,000 seeded inventory stocks, batches, categories, and admin accounts without any data loss.
+- Connects to MySQL, creates the database `adorzotno_db`, and imports the complete database dump (`database/adorzotno_complete.sql`) containing all 6,003 products, 4,000 seeded inventory stocks, batches, categories, and admin accounts without any data loss.
 - Sets up `.env` files for `ecommerce-api` and `pos`, and `.env.local` for `adorzotno`.
 - Runs `composer install` for both Laravel backends.
 - Generates application encryption keys (`php artisan key:generate`).

@@ -195,7 +195,7 @@ if (Test-PortOpen 3306) {
 
 # Auto-check and import database if missing or empty
 if (Test-PortOpen 3306) {
-    $dbName = "adorzotno"
+    $dbName = "adorzotno_db"
     $dumpFile = Join-Path $RootDir "database\adorzotno_complete.sql"
     
     try {

@@ -63,11 +63,11 @@ Write-Host " All prerequisites satisfied!" -ForegroundColor Green
 Write-Host ""
 
 # 3. Database Setup & Import
-Write-Host "[2/5] Setting up MySQL Database (adorzotno)..." -ForegroundColor Green
+Write-Host "[2/5] Setting up MySQL Database (adorzotno_db)..." -ForegroundColor Green
 $dbHost = "127.0.0.1"
 $dbUser = "root"
 $dbPass = ""
-$dbName = "adorzotno"
+$dbName = "adorzotno_db"
 
 $sqlDumpPath = Join-Path $RootDir "database\adorzotno_complete.sql"
 if (-not (Test-Path $sqlDumpPath)) {
