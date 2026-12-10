@@ -13,7 +13,7 @@ use Throwable;
 
 class PaymentController extends BaseApiController
 {
-    public function success(Request $request, SslCommerzPaymentService $paymentService): RedirectResponse
+    public function handleSuccess(Request $request, SslCommerzPaymentService $paymentService): RedirectResponse
     {
         try {
             $transaction = $paymentService->completeFromCallback($request);

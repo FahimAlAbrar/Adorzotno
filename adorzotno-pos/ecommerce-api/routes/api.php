@@ -32,7 +32,7 @@ Route::middleware(['throttle:100,1'])->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login']);
 
     // Payment provider callbacks are verified server-side before orders are marked paid.
-    Route::match(['get', 'post'], '/payments/sslcommerz/success', [PaymentController::class, 'success'])
+    Route::match(['get', 'post'], '/payments/sslcommerz/success', [PaymentController::class, 'handleSuccess'])
         ->name('payments.sslcommerz.success');
     Route::match(['get', 'post'], '/payments/sslcommerz/fail', [PaymentController::class, 'fail'])
         ->name('payments.sslcommerz.fail');
